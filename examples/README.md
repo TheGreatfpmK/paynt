@@ -28,7 +28,7 @@ Run a notebook in its own folder, as it reads its model by a relative path. The 
 | Notebook | Question | Features |
 |---|---|---|
 | [A controller that a doctor can read](use-cases/heart-disease.md) | Which tests and treatments, in which order? | finite-state controllers made of decision trees |
-| [Where to put the beacons?](use-cases/beacons.md) | Which sensors does a robot need, and how does it use them? | general colorings |
+| [Which sensors does a robot need?](use-cases/beacons.md) | What should it observe, and how does it use that? | standard and general colorings |
 | [Which plant to water today?](use-cases/plants.md) | What is a short rule that is almost optimal? | dtNESt |
 | [How many flight programs does a drone need?](use-cases/drone.md) | Which policy works under which conditions? | families of MDPs, policy trees |
 

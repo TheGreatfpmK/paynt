@@ -20,7 +20,8 @@ This is a POMDP, and its solution is a finite-state controller (FSC): a few memo
 PAYNT *searches* for the trees directly. You choose how large they may be, and PAYNT finds the best controller of that size.
 
 The model ([heart-disease.prism](../models/heart-disease/heart-disease.prism)) describes the same problem as theirs, with the same tests, treatments and
-costs. The only difference: in theirs, the controller also has to start the treatment and to end it after the cure, and here both happen by themselves. Since those are the only available actions in those states we don't need to represent them in the final policy.
+costs. There is one difference: in their model, the controller also has to start the treatment and to end it after the cure, while here both happen
+automatically. No other action is available in those states, so the policy does not need to represent them.
 
 ```{code-cell} python3
 import paynt
@@ -30,7 +31,7 @@ HEART = "../models/heart-disease"
 
 ## Without memory
 
-A tree of depth 1 is a single test:
+A tree of depth 1 has a single decision node:
 
 ```{code-cell} python3
 result = paynt.synthesize(paynt.load(HEART, tree_depth=1), timeout=60)
@@ -77,8 +78,9 @@ results. The last model on this page changes that.
 Azeem et al. start from a finished controller: Storm computes it, and then their tools turn each of its tables into a tree that gives exactly the same
 answers. This makes the controller readable, but its cost stays the one that Storm found. PAYNT searches for a controller that is readable from the start.
 
-We ran [their tools](https://doi.org/10.5281/zenodo.17313689) on this model. (Storm needs to see the cure, which does not help the controller, as nothing
-happens after it.) With the settings of the paper, the trees have 19 decision nodes in total. If Storm explores more, the controller gets cheaper, but also larger:
+We ran [their tools](https://doi.org/10.5281/zenodo.17313689) on this model. Storm requires that the cure is observable, which does not help the controller,
+because nothing happens after the cure. With the default settings, the trees have 19 decision nodes in total. If Storm explores more, the controller gets
+cheaper, but also larger:
 
 ```{code-cell} python3
 :tags: [hide-input]
@@ -86,12 +88,12 @@ happens after it.) With the settings of the paper, the trees have 19 decision no
 import matplotlib.pyplot as plt
 
 controllers = [
-    ("PAYNT, 1 node, 1 test", 144.29, "#257de0"),
-    ("PAYNT, 2 nodes, 2 tests", result.value, "#257de0"),
-    ("Storm + learned trees, 3 nodes, 19 tests", 124.83, "#f47230"),
-    ("Storm + learned trees, 8 nodes, 41 tests", 122.71, "#f47230"),
+    ("PAYNT\n1 memory node, 1 decision node", 144.29, "#257de0"),
+    ("PAYNT\n2 memory nodes, 2 decision nodes", result.value, "#257de0"),
+    ("Storm + learned trees\n3 memory nodes, 19 decision nodes", 124.83, "#f47230"),
+    ("Storm + learned trees\n8 memory nodes, 41 decision nodes", 122.71, "#f47230"),
 ]
-figure, axes = plt.subplots(figsize=(6, 2.2))
+figure, axes = plt.subplots(figsize=(6, 2.8))
 for name, cost, color in controllers:
     axes.barh(name, cost, height=0.5, color=color)
     axes.text(cost + 1, name, f"{cost:.2f}", va="center")
@@ -103,24 +105,24 @@ axes.spines[["top", "right"]].set_visible(False)
 plt.show()
 ```
 
-| Controller | Memory nodes | Tests in all trees | Expected cost |
+| Controller | Memory nodes | Decision nodes in all trees | Expected cost |
 |---|---|---|---|
 | Storm + learned trees, default settings | 3 | 19 | 124.83 |
 | Storm + learned trees, more exploration (`--size-threshold 100000`) | 8 | 41 | 122.71 |
 | PAYNT, a tree of depth 1 per node | 2 | **2** | 123.25 |
 | PAYNT, no trees and no limit on the tables, best after 40 s | 2 | - | 122.98 |
 
-The learned trees have to reproduce every entry of a table that was never meant to be simple, including actions chosen at random, such as "PCTA with
-probability 0.68, else medicine". The search looks for a good controller among the simple ones only. That is a much smaller space, so PAYNT can also prove
-that no other controller of this shape is better.
+The learned trees have to reproduce every entry of a table that was not built to be simple, including actions chosen at random, such as "PCTA with
+probability 0.68, else medicine". PAYNT considers only controllers that are simple. This space is much smaller, so PAYNT can also prove that no other controller
+of this shape is better.
 
 ## When the doctor cannot see the cure
 
-In the previous exmaple, the doctor always knew who is still sick, which makes the problem much more simple. In the [original
+In the previous model, the doctor always knows whether the patient is still sick, which makes the problem considerably simpler. In the [original
 problem](https://people.cs.pitt.edu/~milos/research/AIMJ-2000.pdf) of Hauskrecht and Fraser, the disease stays hidden and nothing tells the doctor that the
-patient is cured. We therefore consider a second model ([heart-disease-hidden.prism](../models/heart-disease-hidden/heart-disease-hidden.prism)). The cured status of the patient is hidden, and
-the doctor decides when to send the patient home. Sending a sick patient home costs 1000. The chest pain, which the doctor sees in the
-model of Azeem et al., is hidden as well, because its end would give the cure away.
+patient is cured. We therefore consider a second model ([heart-disease-hidden.prism](../models/heart-disease-hidden/heart-disease-hidden.prism)), in which the
+cure is hidden and the doctor decides when to send the patient home. Sending a sick patient home costs 1000. The chest pain, which the doctor sees in the
+model of Azeem et al., is hidden as well, because its end would reveal the cure.
 
 The question is now when to test, when to treat and when to stop. Three options of the first model do not help to answer it, so we leave them out:
 
@@ -129,11 +131,11 @@ The question is now when to test, when to treat and when to stop. Three options 
 - **The angiogram** costs twice as much as the stress test, can cause complications, and is no better at finding either disease.
 
 We also tried the model with all options. The controllers that Storm finds there never wait and never do an angiogram, and they do a CABG for fewer than 1 in
-100 patients. A controller without these options costs the same in both models, and with all options neither tool found a cheaper one than here. Fewer options
-also make the search much faster, so we can treat this information as an outside expert knowledge.
+100 patients. A controller without these options costs the same in both models, and with all options neither tool found a cheaper one than here. Leaving
+them out can be seen as expert knowledge, and it makes the search much faster.
 
-The doctor has to remember more now, so we use three memory nodes. We do not need a proof that no other controller is better, only a good controller, so we
-stop after three minutes. WE use the engine [smpmc](../basics/02-engines.md) here as it performed better in this case.
+The doctor has to remember more now, so we use three memory nodes. We are interested in a good controller, not in a proof that no other one is better, so we
+stop after three minutes. We use the engine [smpmc](../basics/02-engines.md), which finds better controllers than the default engine for this model.
 
 ```{code-cell} python3
 problem = paynt.load("../models/heart-disease-hidden", tree_depth=1, memory_size=3, fsc_with_trees=True)
@@ -158,9 +160,9 @@ PCTA is needed and whether it worked. About 2 of 100 patients still go home sick
 
 We ran the tools of Azeem et al. on this model as well:
 
-| Controller | Memory nodes | Tests in all trees | Expected cost | Sent home sick |
+| Controller | Memory nodes | Decision nodes in all trees | Expected cost | Sent home sick |
 |---|---|---|---|---|
-| Storm + learned trees, settings of the paper | 3 | 12 | 319.76 | 11.5 % |
+| Storm + learned trees, default settings | 3 | 12 | 319.76 | 11.5 % |
 | Storm + learned trees, `--size-threshold 100000` | 9 | 46 | 253.91 | 5.0 % |
 | Storm + learned trees, `--size-threshold 1000000` | 16 | 89 | 238.33 | 4.0 % |
 | Storm + learned trees, `--size-threshold 5000000` | 26 | 133 | 232.26 | 3.3 % |

@@ -24,9 +24,10 @@ EXPECTED = {
     "basics/05-decision-trees.md": ["depth 1: 114.81 steps", "depth 2: 20.95 steps"],
     "basics/06-families.md": ["one policy for all environments: True", "!closed, !turned, x=2      cross", "one policy for all environments: False"],
     "use-cases/beacons.md": [
+        "2.25 steps\n",
         "1 beacons, 2 observation classes: impossible\n",
-        "2 beacons, 4 observation classes: impossible\n",
-        "3 beacons, 8 observation classes: 3.1111 steps\n",
+        "2 beacons, 4 observation classes: 3.7460 steps\n",
+        "3 beacons, 8 observation classes: 3.2381 steps\n",
     ],
     "use-cases/drone.md": ["one program for all conditions: False", "3 programs cover 30 of 36 conditions"],
     "use-cases/heart-disease.md": ["expected cost: 144.29 - proven optimal: True", "expected cost: 123.25 - proven optimal: True"],
